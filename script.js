@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js'
 import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js'
 
-console.log('🚀 Starting Enhanced Art Gallery...')
+console.log('Starting Enhanced Art Gallery...')
 
 // Scene
 const scene = new THREE.Scene()
@@ -118,7 +118,7 @@ function createGalleryRoom() {
     room.add(rightWall)
     
     scene.add(room)
-    console.log('✅ Enhanced gallery room created')
+    console.log('Enhanced gallery room created')
     return room
 }
 
@@ -132,7 +132,7 @@ function createGalleryTitle() {
             '3D ART GALLERY',
             {
                 font: font,
-                size: 0.8,
+                size: 1.5,
                 height: 0.2,
                 curveSegments: 12,
                 bevelEnabled: true,
@@ -156,7 +156,7 @@ function createGalleryTitle() {
         galleryTitle.castShadow = true
         
         scene.add(galleryTitle)
-        console.log('✅ 3D Gallery title created')
+        console.log(' 3D Gallery title created')
     })
 }
 
@@ -189,7 +189,7 @@ function createStarParticles() {
     const stars = new THREE.Points(geometry, material)
     scene.add(stars)
     
-    console.log(`✅ ${starCount} star particles created outside gallery`)
+    console.log(` ${starCount} star particles created outside gallery`)
 }
 
 // Create Paintings with Enhanced Features
@@ -260,7 +260,7 @@ function createPaintings() {
         paintings.push(paintingGroup)
     })
     
-    console.log('✅ Enhanced paintings created with animations!')
+    console.log('Enhanced paintings created with animations!')
 }
 
 // Enhanced Lighting Setup - BALANCED VERSION
@@ -367,7 +367,7 @@ function addRoomLighting() {
     wallLight3.position.set(8, 5, 0)
     scene.add(wallLight3)
 
-    console.log('✅ Bright center room lighting added for gallery interior')
+    console.log('Bright center room lighting added for gallery interior')
 }
 
 // Hover animation for paintings
@@ -399,7 +399,7 @@ addRoomLighting()
 
 // Enhanced Surprise Me Function
 function surpriseMe() {
-    console.log('🎲 Enhanced surprise me!')
+    console.log('Enhanced surprise me!')
     
     paintings.forEach((painting) => {
         const randomX = (Math.random() - 0.5) * 16
@@ -473,7 +473,7 @@ function changeLighting() {
 
 // Reset to Original Layout
 function resetLayout() {
-    console.log('🔄 Resetting to original layout...')
+    console.log('Resetting to original layout...')
     
     paintings.forEach((painting) => {
         const original = painting.userData.originalPosition
@@ -574,7 +574,7 @@ const tick = () => {
 
 tick()
 
-console.log('🎨 Enhanced Art Gallery is ready!')
+console.log('Enhanced Art Gallery is ready!')
 console.log('   - Improved lighting with spotlights and ambient effects')
 console.log('   - 3D text title using TextGeometry')
 console.log('   - Interactive paintings with hover effects')
