@@ -1,11 +1,13 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js'
+import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js'
 
-console.log('🚀 Starting Art Gallery...')
+console.log('🚀 Starting Enhanced Art Gallery...')
 
 // Scene
 const scene = new THREE.Scene()
-scene.background = new THREE.Color(0x87CEEB) // Sky blue background
+scene.background = new THREE.Color(0x222233) // Dark blue background
 
 // Sizes
 const sizes = {
@@ -15,7 +17,6 @@ const sizes = {
 
 // Canvas
 const canvas = document.querySelector('canvas.webgl')
-console.log('Canvas:', canvas)
 
 // Camera
 const camera = new THREE.PerspectiveCamera(75, sizes.width / sizes.height, 0.1, 100)
@@ -29,6 +30,8 @@ const renderer = new THREE.WebGLRenderer({
 })
 renderer.setSize(sizes.width, sizes.height)
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
 // Controls
 const controls = new OrbitControls(camera, canvas)
@@ -37,42 +40,58 @@ controls.enableDamping = true
 // Texture Loader
 const textureLoader = new THREE.TextureLoader()
 
-// ✅ CHANGED: Use Standard Materials that react to lighting
+// Enhanced Materials with PBR (Physically Based Rendering)
 const materials = {
     wall: new THREE.MeshStandardMaterial({ 
-        color: 0xcccccc,
-        roughness: 0.8,
-        metalness: 0.2
-    }),
-    floor: new THREE.MeshStandardMaterial({ 
-        color: 0x666666,
-        roughness: 0.9,
+        color: 0xffffff,
+        roughness: 0.7,
         metalness: 0.1
     }),
+    floor: new THREE.MeshStandardMaterial({ 
+        color: 0x333333,
+        roughness: 0.8,
+        metalness: 0.05
+    }),
     frame: new THREE.MeshStandardMaterial({ 
-        color: 0x8B4513, // Brown
-        roughness: 0.7,
+        color: 0x8B4513,
+        roughness: 0.6,
         metalness: 0.3
+    }),
+    ceiling: new THREE.MeshStandardMaterial({
+        color: 0x555555,
+        roughness: 0.9,
+        metalness: 0.1
     })
 }
 
-// Store paintings for later manipulation
+// Store paintings and floating objects
 let paintings = []
+let galleryTitle = null
 
-// Create Gallery Room
+// Create Enhanced Gallery Room
 function createGalleryRoom() {
     const room = new THREE.Group()
     
-    // Floor
+    // Floor with pattern
     const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(20, 20),
+        new THREE.PlaneGeometry(20, 20, 20, 20),
         materials.floor
     )
     floor.rotation.x = -Math.PI / 2
-    floor.receiveShadow = true // ✅ Enable shadow receiving
+    floor.receiveShadow = true
     room.add(floor)
     
-    // Walls
+    // Ceiling
+    const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 20),
+        materials.ceiling
+    )
+    ceiling.rotation.x = Math.PI / 2
+    ceiling.position.y = 10
+    ceiling.receiveShadow = true
+    room.add(ceiling)
+    
+    // Walls with enhanced geometry
     const wallGeometry = new THREE.PlaneGeometry(20, 10)
     
     // Back wall
@@ -99,54 +118,128 @@ function createGalleryRoom() {
     room.add(rightWall)
     
     scene.add(room)
-    console.log('✅ Gallery room created')
+    console.log('✅ Enhanced gallery room created')
     return room
 }
 
-// Create Paintings with ACTUAL IMAGES
+
+// Create 3D Text Title
+function createGalleryTitle() {
+    const fontLoader = new FontLoader()
+    
+    fontLoader.load('/fonts/helvetiker_regular.typeface.json', (font) => {
+        const textGeometry = new TextGeometry(
+            '3D ART GALLERY',
+            {
+                font: font,
+                size: 0.8,
+                height: 0.2,
+                curveSegments: 12,
+                bevelEnabled: true,
+                bevelThickness: 0.03,
+                bevelSize: 0.02,
+                bevelOffset: 0,
+                bevelSegments: 5
+            }
+        )
+        
+        textGeometry.center()
+        
+        const textMaterial = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            metalness: 0.5,
+            roughness: 0.2
+        })
+        
+        galleryTitle = new THREE.Mesh(textGeometry, textMaterial)
+        galleryTitle.position.set(0, 15, 0) 
+        galleryTitle.castShadow = true
+        
+        scene.add(galleryTitle)
+        console.log('✅ 3D Gallery title created')
+    })
+}
+
+// Create Star Particles OUTSIDE the gallery
+function createStarParticles() {
+    const starCount = 500
+    const positions = new Float32Array(starCount * 3)
+    
+    // Create stars in a large sphere around the gallery (outside walls)
+    for (let i = 0; i < starCount * 3; i += 3) {
+        // Create positions outside gallery walls (beyond 10 units in any direction)
+        const radius = 15 + Math.random() * 20 // 15-35 units from center
+        const theta = Math.random() * Math.PI * 2
+        const phi = Math.random() * Math.PI
+        
+        positions[i] = radius * Math.sin(phi) * Math.cos(theta)     // x
+        positions[i + 1] = radius * Math.cos(phi)                  // y
+        positions[i + 2] = radius * Math.sin(phi) * Math.sin(theta) // z
+    }
+    
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    
+    const material = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.1,
+        sizeAttenuation: true
+    })
+    
+    const stars = new THREE.Points(geometry, material)
+    scene.add(stars)
+    
+    console.log(`✅ ${starCount} star particles created outside gallery`)
+}
+
+// Create Paintings with Enhanced Features
 function createPaintings() {
     const paintingTextures = [
         '/textures/paintings/painting1.png',
-        '/textures/paintings/painting2.jpg', 
+        '/textures/paintings/painting2.jpg',
         '/textures/paintings/painting3.jpg',
         '/textures/paintings/painting4.jpg'
     ]
     
     const positions = [
-        { x: -8, y: 5, z: -9.9, rot: 0 },      // Back wall left
-        { x: 0, y: 5, z: -9.9, rot: 0 },       // Back wall center
-        { x: 8, y: 5, z: -9.9, rot: 0 },       // Back wall right
-        { x: -9.9, y: 5, z: -5, rot: Math.PI / 2 },  // Left wall
-        { x: -9.9, y: 5, z: 5, rot: Math.PI / 2 },   // Left wall
-        { x: 9.9, y: 5, z: -5, rot: -Math.PI / 2 },  // Right wall
-        { x: 9.9, y: 5, z: 5, rot: -Math.PI / 2 }    // Right wall
+        { x: -8, y: 5, z: -9.9, rot: 0, title: "Masterpiece #1" },
+        { x: 0, y: 5, z: -9.9, rot: 0, title: "Digital Dreams" },
+        { x: 8, y: 5, z: -9.9, rot: 0, title: "Abstract Vision" },
+        { x: -9.9, y: 5, z: -5, rot: Math.PI / 2, title: "Modern Art" },
+        { x: -9.9, y: 5, z: 5, rot: Math.PI / 2, title: "Color Symphony" },
+        { x: 9.9, y: 5, z: -5, rot: -Math.PI / 2, title: "Future Tech" },
+        { x: 9.9, y: 5, z: 5, rot: -Math.PI / 2, title: "Nature's Code" }
     ]
     
     // Clear existing paintings
     paintings = []
     
     positions.forEach((pos, index) => {
-        // Frame
-        const frameGeometry = new THREE.BoxGeometry(3, 2, 0.2)
+        // Enhanced frame with different sizes
+        const frameWidth = 3 + Math.random() * 1
+        const frameHeight = 2 + Math.random() * 0.5
+        const frameDepth = 0.1
+        
+        const frameGeometry = new THREE.BoxGeometry(frameWidth, frameHeight, frameDepth)
         const frame = new THREE.Mesh(frameGeometry, materials.frame)
-        frame.castShadow = true // ✅ Enable shadow casting
+        frame.castShadow = true
         
-        // Painting (using ACTUAL IMAGE TEXTURES)
-        const paintingGeometry = new THREE.PlaneGeometry(2.7, 1.7)
-        
-        // Load the texture for this painting
+        // Painting with enhanced material
+        const paintingGeometry = new THREE.PlaneGeometry(frameWidth - 0.3, frameHeight - 0.3)
         const textureIndex = index % paintingTextures.length
         const paintingTexture = textureLoader.load(paintingTextures[textureIndex])
         
-        // ✅ CHANGED: Use Standard Material for paintings too
         const paintingMaterial = new THREE.MeshStandardMaterial({ 
             map: paintingTexture,
-            roughness: 0.6,
-            metalness: 0.1
+            roughness: 0.4,
+            metalness: 0.2,
+            emissive: 0x000000,
+            emissiveIntensity: 0.1
         })
+        
         const painting = new THREE.Mesh(paintingGeometry, paintingMaterial)
-        painting.position.z = 0.11 // In front of frame
-        painting.castShadow = true // ✅ Enable shadow casting
+        painting.position.z = frameDepth / 2 + 0.01
+        painting.castShadow = true
         
         const paintingGroup = new THREE.Group()
         paintingGroup.add(frame)
@@ -154,143 +247,228 @@ function createPaintings() {
         paintingGroup.position.set(pos.x, pos.y, pos.z)
         paintingGroup.rotation.y = pos.rot
         
-        // Store reference to this painting group
+        // Add hover animation properties
         paintingGroup.userData = {
             originalPosition: { ...pos },
-            textureIndex: textureIndex
+            textureIndex: textureIndex,
+            title: pos.title,
+            isHovered: false,
+            hoverProgress: 0
         }
         
         scene.add(paintingGroup)
         paintings.push(paintingGroup)
-        console.log(`✅ Painting ${index + 1} created with ${paintingTextures[textureIndex]}`)
     })
-    console.log('✅ All paintings created with actual images!')
+    
+    console.log('✅ Enhanced paintings created with animations!')
 }
 
-// ✅ IMPROVED: Better lighting setup
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.6)
-scene.add(ambientLight)
+// Enhanced Lighting Setup - BALANCED VERSION
+function setupLighting() {
+    // Brighter ambient light
+    const ambientLight = new THREE.AmbientLight(0x404040, 0.6)
+    scene.add(ambientLight)
+    
+    // Main directional light - positioned to cover both sides evenly
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0)
+    directionalLight.position.set(0, 12, 0) // Centered above
+    directionalLight.castShadow = true
+    directionalLight.shadow.mapSize.width = 2048
+    directionalLight.shadow.mapSize.height = 2048
+    directionalLight.shadow.camera.near = 0.5
+    directionalLight.shadow.camera.far = 50
+    scene.add(directionalLight)
+    
+    // REMOVED: Additional directional light from the right side (was causing imbalance)
+    
+    // Spotlights for each painting - WHITE & BRIGHTER
+    // Back wall spotlights
+    const spotLight1 = new THREE.SpotLight(0xffffff, 8, 12, Math.PI / 6, 0.5, 1)
+    spotLight1.position.set(-8, 9, -8)
+    spotLight1.target.position.set(-8, 5, -9.9)
+    scene.add(spotLight1)
+    scene.add(spotLight1.target)
 
-const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8)
-directionalLight.position.set(5, 10, 5)
-directionalLight.castShadow = true // ✅ Enable shadow casting
-directionalLight.shadow.mapSize.width = 1024
-directionalLight.shadow.mapSize.height = 1024
-scene.add(directionalLight)
+    const spotLight2 = new THREE.SpotLight(0xffffff, 8, 12, Math.PI / 6, 0.5, 1)
+    spotLight2.position.set(0, 9, -8)
+    spotLight2.target.position.set(0, 5, -9.9)
+    scene.add(spotLight2)
+    scene.add(spotLight2.target)
 
-// Add a second light for better illumination
-const pointLight = new THREE.PointLight(0xffffff, 0.5, 100)
-pointLight.position.set(0, 8, 0)
-pointLight.castShadow = true
-scene.add(pointLight)
+    const spotLight3 = new THREE.SpotLight(0xffffff, 8, 12, Math.PI / 6, 0.5, 1)
+    spotLight3.position.set(8, 9, -8)
+    spotLight3.target.position.set(8, 5, -9.9)
+    scene.add(spotLight3)
+    scene.add(spotLight3.target)
 
-// Enable shadow mapping in the renderer
-renderer.shadowMap.enabled = true
-renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    // Left wall spotlights
+    const spotLight4 = new THREE.SpotLight(0xffffff, 8, 12, Math.PI / 6, 0.5, 1)
+    spotLight4.position.set(-8, 9, -5)
+    spotLight4.target.position.set(-9.9, 5, -5)
+    scene.add(spotLight4)
+    scene.add(spotLight4.target)
 
-// Create the gallery
+    const spotLight5 = new THREE.SpotLight(0xffffff, 8, 12, Math.PI / 6, 0.5, 1)
+    spotLight5.position.set(-8, 9, 5)
+    spotLight5.target.position.set(-9.9, 5, 5)
+    scene.add(spotLight5)
+    scene.add(spotLight5.target)
+
+    // Right wall spotlights
+    const spotLight6 = new THREE.SpotLight(0xffffff, 8, 12, Math.PI / 6, 0.5, 1)
+    spotLight6.position.set(8, 9, -5)
+    spotLight6.target.position.set(9.9, 5, -5)
+    scene.add(spotLight6)
+    scene.add(spotLight6.target)
+
+    const spotLight7 = new THREE.SpotLight(0xffffff, 8, 12, Math.PI / 6, 0.5, 1)
+    spotLight7.position.set(8, 9, 5)
+    spotLight7.target.position.set(9.9, 5, 5)
+    scene.add(spotLight7)
+    scene.add(spotLight7.target)
+    
+    // Balanced Point lights for atmosphere - ALL WHITE & SAME INTENSITY
+    const pointLight1 = new THREE.PointLight(0xffffff, 5, 12) // Left side
+    pointLight1.position.set(-5, 4, 0)
+    scene.add(pointLight1)
+
+    const pointLight2 = new THREE.PointLight(0xffffff, 5, 12) // Right side
+    pointLight2.position.set(5, 4, 0)
+    scene.add(pointLight2)
+
+    const pointLight4 = new THREE.PointLight(0xffffff, 5, 10) // Back wall
+    pointLight4.position.set(0, 4, -5)
+    scene.add(pointLight4)
+}
+
+// Add Room Lighting specifically for the gallery interior - BRIGHTER CENTER
+function addRoomLighting() {
+    // Main ceiling light - BRIGHTER & CENTERED
+    const ceilingLight = new THREE.PointLight(0xffffff, 1.2, 30) // Increased intensity from 0.8 to 1.2, increased distance to 30
+    ceilingLight.position.set(0, 9, 0)
+    ceilingLight.castShadow = true
+    scene.add(ceilingLight)
+
+    // Center floor light for upward illumination
+    const floorLight = new THREE.PointLight(0xffffff, 0.3, 15)
+    floorLight.position.set(0, 1, 0)
+    scene.add(floorLight)
+
+    // Wall wash lights for even illumination - INCREASED INTENSITY
+    const wallLight1 = new THREE.PointLight(0xffffff, 0.4, 12)
+    wallLight1.position.set(0, 5, -8)
+    scene.add(wallLight1)
+
+    const wallLight2 = new THREE.PointLight(0xffffff, 0.4, 12)
+    wallLight2.position.set(-8, 5, 0)
+    scene.add(wallLight2)
+
+    const wallLight3 = new THREE.PointLight(0xffffff, 0.4, 12)
+    wallLight3.position.set(8, 5, 0)
+    scene.add(wallLight3)
+
+    console.log('✅ Bright center room lighting added for gallery interior')
+}
+
+// Hover animation for paintings
+function animatePaintings() {
+    paintings.forEach((painting) => {
+        if (painting.userData.isHovered) {
+            painting.userData.hoverProgress = Math.min(painting.userData.hoverProgress + 0.1, 1)
+        } else {
+            painting.userData.hoverProgress = Math.max(painting.userData.hoverProgress - 0.1, 0)
+        }
+        
+        // Apply hover effect
+        const hoverOffset = painting.userData.hoverProgress * 0.5
+        painting.position.z = painting.userData.originalPosition.z + hoverOffset
+        
+        // Scale effect
+        const scale = 1 + painting.userData.hoverProgress * 0.1
+        painting.scale.set(scale, scale, scale)
+    })
+}
+
+// Create the enhanced gallery
 createGalleryRoom()
+createGalleryTitle()
+createStarParticles()
 createPaintings()
+setupLighting()
+addRoomLighting()
 
-// Surprise Me Function - Randomize painting positions and scales
+// Enhanced Surprise Me Function
 function surpriseMe() {
-    console.log('🎲 Surprise me! Randomizing paintings...')
+    console.log('🎲 Enhanced surprise me!')
     
     paintings.forEach((painting) => {
-        // Random position within the gallery
-        const randomX = (Math.random() - 0.5) * 16 // -8 to 8
-        const randomZ = (Math.random() - 0.5) * 16 // -8 to 8
-        const randomY = 3 + Math.random() * 4 // 3 to 7
+        const randomX = (Math.random() - 0.5) * 16
+        const randomZ = (Math.random() - 0.5) * 16
+        const randomY = 2 + Math.random() * 6
         
-        // Random rotation
         const randomRotation = Math.random() * Math.PI * 2
+        const randomScale = 0.7 + Math.random() * 0.8
         
-        // Random scale
-        const randomScale = 0.5 + Math.random() * 1.0 // 0.5 to 1.5
-        
-        // Apply transformations
         painting.position.set(randomX, randomY, randomZ)
         painting.rotation.y = randomRotation
         painting.scale.set(randomScale, randomScale, randomScale)
-        
-        console.log(`Moved painting to: x:${randomX.toFixed(1)}, y:${randomY.toFixed(1)}, z:${randomZ.toFixed(1)}`)
     })
+    
 }
 
-// ✅ FIXED: Change Lighting Function - Now it will actually work!
+// Enhanced Lighting Function with more presets
 function changeLighting() {
-    console.log('💡 Changing lighting...')
+    console.log('💡 Changing to enhanced lighting...')
     
-    // Different lighting presets
     const lightingPresets = [
-        // Warm gallery lighting
+        // Museum lighting
         {
-            ambientColor: 0xffeedd,
-            ambientIntensity: 0.5,
-            directionalColor: 0xffaa66,
-            directionalIntensity: 0.8,
-            pointColor: 0xffdd99,
-            pointIntensity: 0.4,
-            background: 0x334455
+            ambient: { color: 0x333344, intensity: 0.3 },
+            directional: { color: 0xffeedd, intensity: 1.0 },
+            background: 0x1a1a2e
         },
-        // Cool blue lighting
+        // Golden hour
         {
-            ambientColor: 0xddddff,
-            ambientIntensity: 0.4,
-            directionalColor: 0x6688ff,
-            directionalIntensity: 0.7,
-            pointColor: 0x88aaff,
-            pointIntensity: 0.3,
-            background: 0x223344
+            ambient: { color: 0xffb142, intensity: 0.4 },
+            directional: { color: 0xff9f1a, intensity: 0.8 },
+            background: 0x2c2c54
         },
-        // Bright white lighting
+        // Cool blue
         {
-            ambientColor: 0xffffff,
-            ambientIntensity: 0.7,
-            directionalColor: 0xffffff,
-            directionalIntensity: 1.0,
-            pointColor: 0xffffff,
-            pointIntensity: 0.5,
-            background: 0x87CEEB
+            ambient: { color: 0x74b9ff, intensity: 0.3 },
+            directional: { color: 0x0984e3, intensity: 0.7 },
+            background: 0x2d3436
         },
-        // Dramatic spotlight
+        // Neon
         {
-            ambientColor: 0x333333,
-            ambientIntensity: 0.2,
-            directionalColor: 0xffffff,
-            directionalIntensity: 1.2,
-            pointColor: 0xff6600,
-            pointIntensity: 0.6,
-            background: 0x111122
+            ambient: { color: 0xfd79a8, intensity: 0.2 },
+            directional: { color: 0xa29bfe, intensity: 0.9 },
+            background: 0x000000
         },
-        // Green tinted
+        // Sunset
         {
-            ambientColor: 0xccffcc,
-            ambientIntensity: 0.3,
-            directionalColor: 0x88ff88,
-            directionalIntensity: 0.6,
-            pointColor: 0xaaffaa,
-            pointIntensity: 0.4,
-            background: 0x335533
+            ambient: { color: 0xe17055, intensity: 0.5 },
+            directional: { color: 0xfdcb6e, intensity: 0.8 },
+            background: 0x6c5ce7
         }
     ]
     
-    // Pick a random preset
     const randomPreset = lightingPresets[Math.floor(Math.random() * lightingPresets.length)]
     
-    // Apply the lighting preset
-    ambientLight.color.setHex(randomPreset.ambientColor)
-    ambientLight.intensity = randomPreset.ambientIntensity
-    
-    directionalLight.color.setHex(randomPreset.directionalColor)
-    directionalLight.intensity = randomPreset.directionalIntensity
-    
-    pointLight.color.setHex(randomPreset.pointColor)
-    pointLight.intensity = randomPreset.pointIntensity
+    // Update all lights in scene
+    scene.traverse((object) => {
+        if (object.isLight) {
+            if (object.isAmbientLight) {
+                object.color.setHex(randomPreset.ambient.color)
+                object.intensity = randomPreset.ambient.intensity
+            } else if (object.isDirectionalLight) {
+                object.color.setHex(randomPreset.directional.color)
+                object.intensity = randomPreset.directional.intensity
+            }
+        }
+    })
     
     scene.background.setHex(randomPreset.background)
-    
-    console.log(`Applied lighting preset:`, randomPreset)
 }
 
 // Reset to Original Layout
@@ -302,20 +480,30 @@ function resetLayout() {
         painting.position.set(original.x, original.y, original.z)
         painting.rotation.y = original.rot
         painting.scale.set(1, 1, 1)
+        painting.userData.isHovered = false
+        painting.userData.hoverProgress = 0
     })
     
-    // Also reset lighting to default
-    ambientLight.color.setHex(0xffffff)
-    ambientLight.intensity = 0.6
     
-    directionalLight.color.setHex(0xffffff)
-    directionalLight.intensity = 0.8
-    
-    pointLight.color.setHex(0xffffff)
-    pointLight.intensity = 0.5
-    
-    scene.background.setHex(0x87CEEB)
+    // Reset lighting to default
+    scene.background.setHex(0x222233)
 }
+
+// Event Listeners
+document.getElementById('surpriseBtn').addEventListener('click', surpriseMe)
+document.getElementById('lightingBtn').addEventListener('click', changeLighting)
+document.getElementById('resetBtn')?.addEventListener('click', resetLayout)
+
+// Mouse interaction for paintings
+const raycaster = new THREE.Raycaster()
+const mouse = new THREE.Vector2()
+
+function onMouseMove(event) {
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1
+    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1
+}
+
+window.addEventListener('mousemove', onMouseMove)
 
 // Window resize
 window.addEventListener('resize', () => {
@@ -348,32 +536,47 @@ window.addEventListener('dblclick', () => {
     }
 })
 
-// Event Listeners
-document.getElementById('surpriseBtn').addEventListener('click', surpriseMe)
-document.getElementById('lightingBtn').addEventListener('click', changeLighting)
-document.getElementById('resetBtn')?.addEventListener('click', resetLayout)
+// Animation loop
+const clock = new THREE.Clock()
 
-// Add reset button functionality (you can add this button to your HTML)
-// For now, let's add a keyboard shortcut: press 'R' to reset
-window.addEventListener('keydown', (event) => {
-    if (event.key === 'r' || event.key === 'R') {
-        resetLayout()
-    }
-})
-
-// Animation
 const tick = () => {
+    const elapsedTime = clock.getElapsedTime()
+    
+    // Update controls
     controls.update()
+    
+    // Update animations
+    animatePaintings()
+    
+    // Rotate gallery title slowly
+    if (galleryTitle) {
+    galleryTitle.rotation.y = elapsedTime * 0.01 // Slower rotation
+}
+    
+    // Handle painting hover effects
+    raycaster.setFromCamera(mouse, camera)
+    const intersects = raycaster.intersectObjects(paintings)
+    
+    // Reset all paintings hover state
+    paintings.forEach(painting => {
+        painting.userData.isHovered = false
+    })
+    
+    // Set hover state for intersected paintings
+    if (intersects.length > 0) {
+        intersects[0].object.parent.userData.isHovered = true
+    }
+    
+    // Render
     renderer.render(scene, camera)
     window.requestAnimationFrame(tick)
 }
 
 tick()
 
-console.log('🎨 Art Gallery is ready! You should see:')
-console.log('   - Gray walls and floor')
-console.log('   - ACTUAL IMAGES in brown frames') 
-console.log('   - Use mouse to drag and look around')
-console.log('   - Click "Surprise Me" to randomize painting positions')
-console.log('   - Click "Change Lighting" to change light colors and mood')
-console.log('   - Press "R" key to reset to original layout')
+console.log('🎨 Enhanced Art Gallery is ready!')
+console.log('   - Improved lighting with spotlights and ambient effects')
+console.log('   - 3D text title using TextGeometry')
+console.log('   - Interactive paintings with hover effects')
+console.log('   - Enhanced materials with PBR principles')
+console.log('   - Mouse interaction for painting selection')
